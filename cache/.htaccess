@@ -1,4 +1,4 @@
-# Forhindre afvikling af scripts i cache-mappen
+# Forhindre afvikling af scripts i cache-mappen (kompatibel med PHP-FPM/FastCGI)
 <FilesMatch "\.(php|phtml|php3|php4|php5|php8|phar|cgi|pl|py|sh)$">
     <IfModule mod_authz_core.c>
         Require all denied
@@ -8,4 +8,3 @@
         Deny from all
     </IfModule>
 </FilesMatch>
-php_flag engine off

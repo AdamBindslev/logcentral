@@ -1,0 +1,889 @@
+/*
+ * Logcentral — Analog Opslagstavle & Kraftmappe-Æstetik
+ * Søsterprojekt til Fotologbog (The Spiral / Collegiate / Manila-æstetik)
+ */
+
+@font-face {
+    font-family: 'Bebas Neue';
+    src: url('../fonts/display.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Fraunces';
+    src: url('../fonts/serif.ttf') format('truetype');
+    font-weight: 400 600;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Fraunces';
+    src: url('../fonts/serif-bold.ttf') format('truetype');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Courier Prime';
+    src: url('../fonts/courier.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Courier Prime';
+    src: url('../fonts/courier-bold.ttf') format('truetype');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+:root {
+    /* Skrivebords- og omslagsfarver (identisk med Fotologbog) */
+    --desk-bg: #2b231d;
+    --cover-kraft: #b86940;
+    --cover-kraft-dark: #9e532d;
+    --cover-kraft-light: #c97950;
+    --cover-border: #753b1b;
+
+    /* Manila papirark */
+    --sheet-paper: #fbf7ee;
+    --sheet-paper-tint: #f5eedc;
+    --sheet-border: #ded5c2;
+    --sheet-rule: rgba(165, 142, 115, 0.16);
+
+    /* Trykfarver */
+    --ink-black: #181513;
+    --ink-dark: #26221f;
+    --ink-muted: #5e544c;
+    --ink-faint: #918579;
+    --ink-red: #b53424;
+    --ink-red-faint: rgba(181, 52, 36, 0.12);
+    --ink-green: #2c6e49;
+
+    /* Skrifttyper (100% self-hosted) */
+    --font-display: 'Bebas Neue', Impact, 'Arial Black', sans-serif;
+    --font-serif: 'Fraunces', Georgia, serif;
+    --font-typewriter: 'Courier Prime', Courier, 'Courier New', monospace;
+    --font-mono: 'Courier Prime', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color-scheme: light;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+}
+
+body {
+    background-color: var(--desk-bg);
+    background-image:
+        radial-gradient(circle at 50% 10%, rgba(255, 255, 255, 0.08) 0%, transparent 80%),
+        repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(0, 0, 0, 0.08) 40px, rgba(0, 0, 0, 0.08) 41px);
+    color: var(--ink-black);
+    font-family: var(--font-typewriter);
+    font-size: 1rem;
+    line-height: 1.65;
+    padding: 2rem 1rem 5rem 1rem;
+    min-height: 100vh;
+}
+
+/* =========================================================
+   Opslagstavle-ramme (Terrakotta kraft-omslag)
+   ========================================================= */
+.site-container {
+    max-width: 1180px;
+    margin: 0 auto;
+}
+
+.site-container-narrow {
+    max-width: 860px;
+    margin: 0 auto;
+}
+
+.board-wrapper {
+    background-color: var(--cover-kraft);
+    background-image:
+        radial-gradient(ellipse at 25% 15%, rgba(255, 255, 255, 0.14) 0%, transparent 60%),
+        radial-gradient(ellipse at 85% 85%, rgba(0, 0, 0, 0.16) 0%, transparent 70%);
+    border: 3px solid var(--cover-border);
+    border-radius: 16px;
+    box-shadow:
+        0 1px 3px rgba(0, 0, 0, 0.3),
+        0 20px 50px rgba(0, 0, 0, 0.45),
+        inset 0 1px 1px rgba(255, 255, 255, 0.25),
+        inset 0 -2px 4px rgba(0, 0, 0, 0.3);
+    position: relative;
+    padding: 2.25rem 2.5rem 2.75rem 2.5rem;
+}
+
+.board-content {
+    position: relative;
+    z-index: 2;
+}
+
+/* =========================================================
+   Header (Dobbelte retro tryklinjer)
+   ========================================================= */
+.site-header {
+    margin-bottom: 2rem;
+}
+
+.header-rule-top,
+.header-rule-bottom {
+    border-top: 3px solid var(--ink-black);
+    border-bottom: 1px solid var(--ink-black);
+    height: 6px;
+    margin: 0.5rem 0;
+}
+
+.site-header-inner {
+    padding: 0.65rem 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem 1.5rem;
+}
+
+.header-brand {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.site-title {
+    font-family: var(--font-display);
+    font-size: 2.45rem;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    line-height: 1;
+    margin: 0;
+    text-shadow: 1px 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.site-title a {
+    color: var(--ink-black);
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+.site-title a:hover {
+    color: var(--ink-red);
+}
+
+.title-slash {
+    color: var(--ink-red);
+    font-weight: 400;
+}
+
+.site-subtitle {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    color: var(--ink-dark);
+    letter-spacing: 0.02em;
+    opacity: 0.9;
+}
+
+.site-nav {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    letter-spacing: 0.06em;
+}
+
+.site-nav a {
+    color: var(--ink-black);
+    text-decoration: none;
+    padding: 0.2rem 0.55rem;
+    border: 1px dashed transparent;
+    border-radius: 2px;
+    transition: all 0.15s ease;
+}
+
+.site-nav a:hover,
+.site-nav a.active {
+    color: var(--ink-red);
+    border-color: var(--ink-red);
+    background: rgba(251, 247, 238, 0.25);
+}
+
+/* =========================================================
+   Status- & Filterbjælke
+   ========================================================= */
+.board-status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    padding: 0.6rem 0.95rem;
+    margin-bottom: 1.75rem;
+    background: rgba(251, 247, 238, 0.55);
+    border: 1px dashed var(--cover-border);
+    border-radius: 3px;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    color: var(--ink-dark);
+    letter-spacing: 0.03em;
+}
+
+.board-status-left {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.85rem;
+}
+
+.status-accent {
+    color: var(--ink-red);
+    font-weight: 700;
+}
+
+.filter-form {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.filter-select {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    color: var(--ink-black);
+    background-color: var(--sheet-paper);
+    border: 1px solid var(--cover-border);
+    border-radius: 2px;
+    padding: 0.3rem 0.6rem;
+    cursor: pointer;
+}
+
+.filter-reset-link {
+    color: var(--ink-red);
+    text-decoration: none;
+    font-weight: 700;
+    border-bottom: 1px dashed var(--ink-red);
+}
+
+.filter-reset-link:hover {
+    opacity: 0.8;
+}
+
+/* =========================================================
+   Analog Opslagstavle-Grid (Fotokort)
+   ========================================================= */
+.pinboard-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.65rem;
+    align-items: start;
+}
+
+.photo-card {
+    background-color: var(--sheet-paper);
+    border: 1px solid var(--sheet-border);
+    border-radius: 2px;
+    box-shadow:
+        0 2px 5px rgba(24, 21, 19, 0.22),
+        0 8px 20px rgba(24, 21, 19, 0.16);
+    padding: 0.85rem 0.85rem 0.95rem 0.85rem;
+    position: relative;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Diskret analog tegnestift / tape-markering øverst på kortet */
+.photo-card::before {
+    content: '';
+    position: absolute;
+    top: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #d95d4c, var(--ink-red) 65%, #751f14);
+    box-shadow: 0 2px 3px rgba(0, 0, 0, 0.45);
+    z-index: 3;
+}
+
+.photo-card:hover {
+    transform: translateY(-3px);
+    box-shadow:
+        0 6px 14px rgba(24, 21, 19, 0.28),
+        0 14px 28px rgba(24, 21, 19, 0.2);
+}
+
+.photo-card-link {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+}
+
+.photo-frame {
+    background-color: var(--ink-black);
+    border: 1px solid rgba(24, 21, 19, 0.14);
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    position: relative;
+}
+
+.photo-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.3s ease;
+}
+
+.photo-card:hover .photo-frame img {
+    transform: scale(1.025);
+}
+
+.photo-meta {
+    padding-top: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.photo-date-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--ink-muted);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.photo-date {
+    color: var(--ink-red);
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.photo-location {
+    color: var(--ink-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.photo-title {
+    font-family: var(--font-serif);
+    font-size: 1.08rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--ink-black);
+    margin: 0.05rem 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.photo-card-link:hover .photo-title {
+    color: var(--ink-red);
+}
+
+.photo-source-row {
+    margin-top: 0.35rem;
+    padding-top: 0.45rem;
+    border-top: 1px dashed var(--sheet-border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+}
+
+.photo-source-filter {
+    color: var(--ink-dark);
+    text-decoration: none;
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.photo-source-filter:hover {
+    color: var(--ink-red);
+    text-decoration: underline;
+}
+
+.photo-external-cue {
+    color: var(--ink-faint);
+    white-space: nowrap;
+    font-size: 0.72rem;
+    text-decoration: none;
+}
+
+.photo-external-cue:hover {
+    color: var(--ink-red);
+}
+
+/* =========================================================
+   Klassisk sideinddeling (Paginering)
+   ========================================================= */
+.pagination {
+    margin-top: 2.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    background: rgba(251, 247, 238, 0.55);
+    border: 1px dashed var(--cover-border);
+    border-radius: 3px;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+}
+
+.page-btn {
+    display: inline-block;
+    padding: 0.4rem 0.9rem;
+    background: var(--sheet-paper);
+    color: var(--ink-black);
+    border: 1px solid var(--ink-black);
+    text-decoration: none;
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    letter-spacing: 0.06em;
+    transition: all 0.15s ease;
+}
+
+.page-btn:hover {
+    background: var(--ink-black);
+    color: var(--sheet-paper);
+}
+
+.page-btn.disabled {
+    opacity: 0.4;
+    pointer-events: none;
+}
+
+.page-indicator {
+    color: var(--ink-dark);
+    font-weight: 700;
+}
+
+/* =========================================================
+   Manila Papirark (Vejviser, Formularer, Tom tilstand, Admin)
+   ========================================================= */
+.paper-sheet {
+    background-color: var(--sheet-paper);
+    background-image: repeating-linear-gradient(
+        to bottom,
+        transparent,
+        transparent 31px,
+        var(--sheet-rule) 31px,
+        var(--sheet-rule) 32px
+    );
+    border: 1px solid var(--sheet-border);
+    border-radius: 2px;
+    box-shadow:
+        0 2px 6px rgba(24, 21, 19, 0.2),
+        0 10px 24px rgba(24, 21, 19, 0.16);
+    padding: 2rem 2.25rem;
+    margin-bottom: 1.75rem;
+}
+
+.sheet-heading {
+    font-family: var(--font-display);
+    font-size: 1.85rem;
+    letter-spacing: 0.06em;
+    color: var(--ink-black);
+    margin-bottom: 0.4rem;
+    line-height: 1.1;
+}
+
+.sheet-lead {
+    color: var(--ink-muted);
+    font-size: 0.94rem;
+    margin-bottom: 1.5rem;
+}
+
+/* =========================================================
+   Vejviser (Directory over fotologs)
+   ========================================================= */
+.directory-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+}
+
+.directory-card {
+    background: var(--sheet-paper);
+    border: 1px solid var(--sheet-border);
+    box-shadow: 0 2px 6px rgba(24, 21, 19, 0.18);
+    padding: 1.25rem 1.35rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.85rem;
+}
+
+.directory-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.directory-title {
+    font-family: var(--font-serif);
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--ink-black);
+    line-height: 1.25;
+}
+
+.directory-title a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.directory-title a:hover {
+    color: var(--ink-red);
+}
+
+.directory-count-badge {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--ink-red);
+    background: var(--ink-red-faint);
+    padding: 0.18rem 0.5rem;
+    border-radius: 2px;
+    white-space: nowrap;
+}
+
+.directory-meta {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+}
+
+.directory-desc {
+    font-size: 0.88rem;
+    color: var(--ink-dark);
+    line-height: 1.55;
+}
+
+.directory-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    padding-top: 0.65rem;
+    border-top: 1px dashed var(--sheet-border);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+}
+
+/* =========================================================
+   Knapper, Formularer & Beskeder
+   ========================================================= */
+.btn {
+    display: inline-block;
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    letter-spacing: 0.06em;
+    padding: 0.45rem 1rem;
+    border: 2px solid var(--ink-black);
+    background: var(--ink-black);
+    color: var(--sheet-paper);
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    line-height: 1.2;
+}
+
+.btn:hover {
+    background: var(--ink-red);
+    border-color: var(--ink-red);
+    color: var(--sheet-paper);
+}
+
+.btn-secondary {
+    background: var(--sheet-paper);
+    color: var(--ink-black);
+}
+
+.btn-secondary:hover {
+    background: var(--ink-black);
+    border-color: var(--ink-black);
+    color: var(--sheet-paper);
+}
+
+.btn-danger {
+    background: var(--sheet-paper);
+    color: var(--ink-red);
+    border-color: var(--ink-red);
+}
+
+.btn-danger:hover {
+    background: var(--ink-red);
+    color: var(--sheet-paper);
+}
+
+.btn-sm {
+    font-size: 0.92rem;
+    padding: 0.28rem 0.65rem;
+    border-width: 1px;
+}
+
+.form-group {
+    margin-bottom: 1.15rem;
+}
+
+.form-group label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-dark);
+    margin-bottom: 0.35rem;
+}
+
+.form-input,
+.form-textarea {
+    width: 100%;
+    font-family: var(--font-typewriter);
+    font-size: 0.96rem;
+    color: var(--ink-black);
+    background: #fffdf8;
+    border: 1px solid var(--ink-muted);
+    border-radius: 2px;
+    padding: 0.6rem 0.75rem;
+}
+
+.form-input:focus,
+.form-textarea:focus {
+    outline: none;
+    border-color: var(--ink-red);
+    box-shadow: 0 0 0 2px var(--ink-red-faint);
+}
+
+.form-hint {
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+    margin-top: 0.3rem;
+}
+
+.hp-field {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+.alert {
+    padding: 0.85rem 1.1rem;
+    margin-bottom: 1.25rem;
+    border: 1px solid var(--ink-black);
+    border-left-width: 5px;
+    background: var(--sheet-paper);
+    font-size: 0.9rem;
+}
+
+.alert-success {
+    border-color: var(--ink-green);
+    color: #1c4a30;
+    background: #f2f9f5;
+}
+
+.alert-error {
+    border-color: var(--ink-red);
+    color: #7c1e12;
+    background: #fdf3f1;
+}
+
+.alert-warning {
+    border-color: #9e532d;
+    color: #5c2d14;
+    background: #fef8f1;
+}
+
+/* =========================================================
+   Admin-panel
+   ========================================================= */
+.admin-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.admin-tab {
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    letter-spacing: 0.06em;
+    padding: 0.4rem 0.9rem;
+    background: rgba(251, 247, 238, 0.55);
+    color: var(--ink-black);
+    text-decoration: none;
+    border: 1px solid var(--cover-border);
+}
+
+.admin-tab.active,
+.admin-tab:hover {
+    background: var(--sheet-paper);
+    color: var(--ink-red);
+    border-color: var(--ink-black);
+}
+
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+}
+
+.admin-table th,
+.admin-table td {
+    text-align: left;
+    padding: 0.65rem 0.6rem;
+    border-bottom: 1px dashed var(--sheet-border);
+    vertical-align: top;
+}
+
+.admin-table th {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-muted);
+    border-bottom: 2px solid var(--ink-black);
+}
+
+.badge {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.12rem 0.45rem;
+    border-radius: 2px;
+    text-transform: uppercase;
+}
+
+.badge-ok {
+    background: #e3f3ea;
+    color: var(--ink-green);
+}
+
+.badge-err {
+    background: var(--ink-red-faint);
+    color: var(--ink-red);
+}
+
+.badge-paused {
+    background: #ece6da;
+    color: var(--ink-muted);
+}
+
+.inline-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+/* =========================================================
+   Footer / Kolofon
+   ========================================================= */
+.site-footer {
+    margin-top: 2.75rem;
+}
+
+.footer-rule {
+    border-top: 2px solid var(--ink-black);
+    border-bottom: 1px solid var(--ink-black);
+    height: 5px;
+    margin-bottom: 0.85rem;
+}
+
+.footer-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.65rem 1.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--ink-dark);
+    letter-spacing: 0.04em;
+}
+
+.footer-links {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.footer-links a {
+    color: var(--ink-black);
+    text-decoration: none;
+    border-bottom: 1px dashed var(--ink-black);
+}
+
+.footer-links a:hover {
+    color: var(--ink-red);
+    border-color: var(--ink-red);
+}
+
+/* =========================================================
+   Responsiv tilpasning
+   ========================================================= */
+@media (max-width: 980px) {
+    .pinboard-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.35rem;
+    }
+
+    .board-wrapper {
+        padding: 1.75rem 1.5rem 2.25rem 1.5rem;
+    }
+}
+
+@media (max-width: 640px) {
+    body {
+        padding: 0.75rem 0.5rem 3.5rem 0.5rem;
+    }
+
+    .board-wrapper {
+        padding: 1.25rem 1rem 1.75rem 1rem;
+        border-radius: 10px;
+    }
+
+    .site-title {
+        font-size: 1.9rem;
+    }
+
+    .pinboard-grid,
+    .directory-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .paper-sheet {
+        padding: 1.35rem 1.15rem;
+    }
+}

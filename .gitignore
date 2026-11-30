@@ -1,0 +1,17 @@
+# Lokal konfiguration (aldrig i git)
+config.local.php
+
+# SQLite database og låsefiler
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/.refresh.lock
+
+# Cachede thumbnails
+cache/thumbs/*
+!cache/thumbs/.gitkeep
+
+# OS & editor
+.DS_Store
+Thumbs.db
+*.swp

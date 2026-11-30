@@ -18,6 +18,7 @@ function render_page_start(string $pageTitle, string $activeNav = 'board', ?stri
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= h($fullTitle) ?></title>
     <meta name="description" content="<?= h($desc) ?>">
+    <link rel="icon" type="image/svg+xml" href="<?= h(BASE_PATH) ?>/assets/icons/favicon.svg">
     <link rel="alternate" type="application/rss+xml" title="<?= h($siteTitle) ?> (RSS)" href="<?= h(BASE_URL) ?>/rss.php">
     <link rel="stylesheet" href="<?= h(BASE_PATH) ?>/assets/css/style.css?v=1">
     <?php if (COUNTER_DEV_ID !== ''): ?>

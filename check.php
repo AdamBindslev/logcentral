@@ -52,6 +52,7 @@ $checks = [
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Server-tjek — Logcentral</title>
     <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" type="image/svg+xml" href="<?= h(BASE_PATH) ?>/assets/icons/favicon.svg">
     <link rel="stylesheet" href="<?= h(BASE_PATH) ?>/assets/css/style.css?v=1">
 </head>
 <body>

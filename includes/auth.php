@@ -5,6 +5,7 @@
  */
 
 const AUTH_COOKIE_NAME = 'logcentral_auth';
+const CSRF_COOKIE_NAME = 'logcentral_csrf';
 const AUTH_COOKIE_TTL = 60 * 60 * 24 * 60; // 60 dage
 const MAX_LOGIN_ATTEMPTS = 5;
 const LOCKOUT_SECONDS = 900; // 15 minutter
@@ -14,34 +15,51 @@ function get_auth_secret(): string {
     return $secret !== '' ? $secret : AUTH_SECRET;
 }
 
+function is_valid_csrf_value(string $value): bool {
+    $parts = explode('.', $value, 2);
+    if (count($parts) !== 2 || strlen($parts[0]) < 32) {
+        return false;
+    }
+    $expected = hash_hmac('sha256', $parts[0], get_auth_secret());
+    return hash_equals($expected, $parts[1]);
+}
+
 function start_admin_session(): void {
-    if (session_status() === PHP_SESSION_NONE) {
+    // Initialiserer HMAC-signeret CSRF-cookie uden PHP session_set_cookie_params()
+    // (undgår fejl på webhoteller med session.upload_progress.enabled = On).
+    get_csrf_token();
+}
+
+function get_csrf_token(): string {
+    $existing = (string)($_COOKIE[CSRF_COOKIE_NAME] ?? '');
+    if ($existing !== '' && is_valid_csrf_value($existing)) {
+        return $existing;
+    }
+
+    $nonce = bin2hex(random_bytes(24));
+    $sig = hash_hmac('sha256', $nonce, get_auth_secret());
+    $value = $nonce . '.' . $sig;
+
+    if (!headers_sent()) {
         $isHttps = str_starts_with(BASE_URL, 'https://');
-        session_set_cookie_params([
-            'lifetime' => 0,
+        setcookie(CSRF_COOKIE_NAME, $value, [
+            'expires' => 0,
             'path' => BASE_PATH . '/',
             'secure' => $isHttps,
             'httponly' => true,
             'samesite' => 'Lax',
         ]);
-        session_start();
     }
-}
-
-function get_csrf_token(): string {
-    start_admin_session();
-    if (empty($_SESSION['csrf_token'])) {
-        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-    }
-    return $_SESSION['csrf_token'];
+    $_COOKIE[CSRF_COOKIE_NAME] = $value;
+    return $value;
 }
 
 function verify_csrf_token(?string $token): bool {
-    start_admin_session();
-    if (empty($token) || empty($_SESSION['csrf_token'])) {
+    $cookieVal = (string)($_COOKIE[CSRF_COOKIE_NAME] ?? '');
+    if (empty($token) || $cookieVal === '') {
         return false;
     }
-    return hash_equals($_SESSION['csrf_token'], $token);
+    return is_valid_csrf_value($cookieVal) && hash_equals($cookieVal, $token);
 }
 
 function make_auth_cookie_value(int $expiresAt): string {

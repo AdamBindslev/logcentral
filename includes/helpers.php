@@ -23,6 +23,92 @@ function format_analog_date(string $datetime): string {
     return date('Y.m.d', $ts);
 }
 
+function format_iso_date(string $datetime): string {
+    $ts = strtotime($datetime);
+    if (!$ts) {
+        return '';
+    }
+    return date('Y-m-d', $ts);
+}
+
+function format_danish_month(int $year, int $month): string {
+    $months = [
+        1 => 'januar', 2 => 'februar', 3 => 'marts', 4 => 'april',
+        5 => 'maj', 6 => 'juni', 7 => 'juli', 8 => 'august',
+        9 => 'september', 10 => 'oktober', 11 => 'november', 12 => 'december',
+    ];
+    $m = $months[$month] ?? sprintf('%02d', $month);
+    return $m . ' ' . $year;
+}
+
+function format_danish_month_short(int $year, int $month): string {
+    $months = [
+        1 => 'jan.', 2 => 'feb.', 3 => 'mar.', 4 => 'apr.',
+        5 => 'maj', 6 => 'jun.', 7 => 'jul.', 8 => 'aug.',
+        9 => 'sep.', 10 => 'okt.', 11 => 'nov.', 12 => 'dec.',
+    ];
+    $m = $months[$month] ?? sprintf('%02d', $month);
+    return $m . ' ' . $year;
+}
+
+function parse_date_filter(?string $raw): ?array {
+    $raw = trim((string)$raw);
+    if ($raw === '') {
+        return null;
+    }
+
+    if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $raw, $m)) {
+        $y = (int)$m[1];
+        $mo = (int)$m[2];
+        $d = (int)$m[3];
+        if ($y >= 1970 && $y <= 2100 && checkdate($mo, $d, $y)) {
+            $ymd = sprintf('%04d-%02d-%02d', $y, $mo, $d);
+            return [
+                'type' => 'day',
+                'value' => $ymd,
+                'start' => $ymd . ' 00:00:00',
+                'end' => $ymd . ' 23:59:59',
+                'year' => $y,
+                'month' => $mo,
+                'day' => $d,
+            ];
+        }
+        return null;
+    }
+
+    if (preg_match('/^(\d{4})-(\d{2})$/', $raw, $m)) {
+        $y = (int)$m[1];
+        $mo = (int)$m[2];
+        if ($y >= 1970 && $y <= 2100 && $mo >= 1 && $mo <= 12) {
+            $ym = sprintf('%04d-%02d', $y, $mo);
+            $lastDay = (int)date('t', mktime(0, 0, 0, $mo, 1, $y));
+            return [
+                'type' => 'month',
+                'value' => $ym,
+                'start' => $ym . '-01 00:00:00',
+                'end' => sprintf('%s-%02d 23:59:59', $ym, $lastDay),
+                'year' => $y,
+                'month' => $mo,
+            ];
+        }
+        return null;
+    }
+
+    return null;
+}
+
+function build_board_url(array $params = []): string {
+    $clean = [];
+    foreach ($params as $k => $v) {
+        if ($v === null || $v === '' || ($k === 'page' && (int)$v <= 1)) {
+            continue;
+        }
+        $clean[$k] = $v;
+    }
+    $qs = http_build_query($clean);
+    return BASE_PATH . '/' . ($qs !== '' ? '?' . $qs : '');
+}
+
 function format_danish_date(string $datetime): string {
     $ts = strtotime($datetime);
     if (!$ts) {
@@ -153,56 +239,202 @@ function get_active_feeds_with_stats(): array {
     return $pdo->query($sql)->fetchAll();
 }
 
-function get_board_items(int $limit, int $offset, ?string $feedSlug = null): array {
+function get_board_items(int $limit, int $offset, ?string $feedSlug = null, ?array $dateFilter = null): array {
     $pdo = get_db();
+    $where = ['f.is_active = 1'];
+    $params = [];
+
     if ($feedSlug !== null && $feedSlug !== '') {
-        $stmt = $pdo->prepare("
-            SELECT i.*, f.title AS feed_title, f.slug AS feed_slug, f.author AS feed_author, f.site_url AS feed_site_url
-            FROM items i
-            INNER JOIN feeds f ON f.id = i.feed_id
-            WHERE f.is_active = 1 AND f.slug = :slug
-            ORDER BY i.published_at DESC, i.id DESC
-            LIMIT :lim OFFSET :off
-        ");
-        $stmt->bindValue(':slug', $feedSlug, PDO::PARAM_STR);
-        $stmt->bindValue(':lim', $limit, PDO::PARAM_INT);
-        $stmt->bindValue(':off', $offset, PDO::PARAM_INT);
-        $stmt->execute();
-        return $stmt->fetchAll();
+        $where[] = 'f.slug = :slug';
+        $params[':slug'] = $feedSlug;
+    }
+    if ($dateFilter !== null) {
+        $where[] = 'i.published_at BETWEEN :date_start AND :date_end';
+        $params[':date_start'] = $dateFilter['start'];
+        $params[':date_end'] = $dateFilter['end'];
     }
 
-    $stmt = $pdo->prepare("
+    $sql = "
         SELECT i.*, f.title AS feed_title, f.slug AS feed_slug, f.author AS feed_author, f.site_url AS feed_site_url
         FROM items i
         INNER JOIN feeds f ON f.id = i.feed_id
-        WHERE f.is_active = 1
+        WHERE " . implode(' AND ', $where) . "
         ORDER BY i.published_at DESC, i.id DESC
         LIMIT :lim OFFSET :off
-    ");
+    ";
+
+    $stmt = $pdo->prepare($sql);
+    foreach ($params as $k => $v) {
+        $stmt->bindValue($k, $v, PDO::PARAM_STR);
+    }
     $stmt->bindValue(':lim', $limit, PDO::PARAM_INT);
     $stmt->bindValue(':off', $offset, PDO::PARAM_INT);
     $stmt->execute();
     return $stmt->fetchAll();
 }
 
-function count_board_items(?string $feedSlug = null): int {
+function count_board_items(?string $feedSlug = null, ?array $dateFilter = null): int {
     $pdo = get_db();
+    $where = ['f.is_active = 1'];
+    $params = [];
+
     if ($feedSlug !== null && $feedSlug !== '') {
-        $stmt = $pdo->prepare("
-            SELECT COUNT(i.id)
-            FROM items i
-            INNER JOIN feeds f ON f.id = i.feed_id
-            WHERE f.is_active = 1 AND f.slug = :slug
-        ");
-        $stmt->execute([':slug' => $feedSlug]);
-        return (int)$stmt->fetchColumn();
+        $where[] = 'f.slug = :slug';
+        $params[':slug'] = $feedSlug;
     }
-    return (int)$pdo->query("
+    if ($dateFilter !== null) {
+        $where[] = 'i.published_at BETWEEN :date_start AND :date_end';
+        $params[':date_start'] = $dateFilter['start'];
+        $params[':date_end'] = $dateFilter['end'];
+    }
+
+    $sql = "
         SELECT COUNT(i.id)
         FROM items i
         INNER JOIN feeds f ON f.id = i.feed_id
-        WHERE f.is_active = 1
-    ")->fetchColumn();
+        WHERE " . implode(' AND ', $where);
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    return (int)$stmt->fetchColumn();
+}
+
+function count_board_feed_sources(?string $feedSlug = null, ?array $dateFilter = null): int {
+    $pdo = get_db();
+    $where = ['f.is_active = 1'];
+    $params = [];
+
+    if ($feedSlug !== null && $feedSlug !== '') {
+        $where[] = 'f.slug = :slug';
+        $params[':slug'] = $feedSlug;
+    }
+    if ($dateFilter !== null) {
+        $where[] = 'i.published_at BETWEEN :date_start AND :date_end';
+        $params[':date_start'] = $dateFilter['start'];
+        $params[':date_end'] = $dateFilter['end'];
+    }
+
+    $sql = "
+        SELECT COUNT(DISTINCT i.feed_id)
+        FROM items i
+        INNER JOIN feeds f ON f.id = i.feed_id
+        WHERE " . implode(' AND ', $where);
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    return (int)$stmt->fetchColumn();
+}
+
+function get_adjacent_active_dates(string $dateYmd, ?string $feedSlug = null): array {
+    $pdo = get_db();
+    $feedWhere = '';
+    $baseParams = [];
+    if ($feedSlug !== null && $feedSlug !== '') {
+        $feedWhere = ' AND f.slug = :slug';
+        $baseParams[':slug'] = $feedSlug;
+    }
+
+    $stmtPrev = $pdo->prepare("
+        SELECT MAX(substr(i.published_at, 1, 10))
+        FROM items i
+        INNER JOIN feeds f ON f.id = i.feed_id
+        WHERE f.is_active = 1{$feedWhere} AND i.published_at < :day_start
+    ");
+    $stmtPrev->execute(array_merge($baseParams, [':day_start' => $dateYmd . ' 00:00:00']));
+    $prev = $stmtPrev->fetchColumn();
+
+    $stmtNext = $pdo->prepare("
+        SELECT MIN(substr(i.published_at, 1, 10))
+        FROM items i
+        INNER JOIN feeds f ON f.id = i.feed_id
+        WHERE f.is_active = 1{$feedWhere} AND i.published_at > :day_end
+    ");
+    $stmtNext->execute(array_merge($baseParams, [':day_end' => $dateYmd . ' 23:59:59']));
+    $next = $stmtNext->fetchColumn();
+
+    return [
+        'prev' => is_string($prev) && $prev !== '' ? $prev : null,
+        'next' => is_string($next) && $next !== '' ? $next : null,
+    ];
+}
+
+function get_archive_months(?string $feedSlug = null): array {
+    $pdo = get_db();
+    $where = ['f.is_active = 1', "length(i.published_at) >= 7"];
+    $params = [];
+
+    if ($feedSlug !== null && $feedSlug !== '') {
+        $where[] = 'f.slug = :slug';
+        $params[':slug'] = $feedSlug;
+    }
+
+    $sql = "
+        SELECT substr(i.published_at, 1, 7) AS ym,
+               COUNT(i.id) AS item_count,
+               COUNT(DISTINCT i.feed_id) AS feed_count
+        FROM items i
+        INNER JOIN feeds f ON f.id = i.feed_id
+        WHERE " . implode(' AND ', $where) . "
+        GROUP BY ym
+        ORDER BY ym DESC
+    ";
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    $rows = $stmt->fetchAll();
+
+    $months = [];
+    foreach ($rows as $row) {
+        if (preg_match('/^(\d{4})-(\d{2})$/', (string)$row['ym'], $m)) {
+            $months[] = [
+                'ym' => (string)$row['ym'],
+                'year' => (int)$m[1],
+                'month' => (int)$m[2],
+                'item_count' => (int)$row['item_count'],
+                'feed_count' => (int)$row['feed_count'],
+            ];
+        }
+    }
+    return $months;
+}
+
+function get_archive_month_days(int $year, int $month, ?string $feedSlug = null): array {
+    $pdo = get_db();
+    $ym = sprintf('%04d-%02d', $year, $month);
+    $lastDay = (int)date('t', mktime(0, 0, 0, $month, 1, $year));
+
+    $where = [
+        'f.is_active = 1',
+        'i.published_at BETWEEN :start AND :end',
+    ];
+    $params = [
+        ':start' => $ym . '-01 00:00:00',
+        ':end' => sprintf('%s-%02d 23:59:59', $ym, $lastDay),
+    ];
+
+    if ($feedSlug !== null && $feedSlug !== '') {
+        $where[] = 'f.slug = :slug';
+        $params[':slug'] = $feedSlug;
+    }
+
+    $sql = "
+        SELECT substr(i.published_at, 1, 10) AS day_ymd,
+               COUNT(i.id) AS item_count,
+               COUNT(DISTINCT i.feed_id) AS feed_count
+        FROM items i
+        INNER JOIN feeds f ON f.id = i.feed_id
+        WHERE " . implode(' AND ', $where) . "
+        GROUP BY day_ymd
+        ORDER BY day_ymd ASC
+    ";
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+
+    $days = [];
+    foreach ($stmt->fetchAll() as $row) {
+        $days[(string)$row['day_ymd']] = [
+            'item_count' => (int)$row['item_count'],
+            'feed_count' => (int)$row['feed_count'],
+        ];
+    }
+    return $days;
 }
 
 function get_feed_by_slug(string $slug): ?array {

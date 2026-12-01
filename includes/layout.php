@@ -20,7 +20,7 @@ function render_page_start(string $pageTitle, string $activeNav = 'board', ?stri
     <meta name="description" content="<?= h($desc) ?>">
     <link rel="icon" type="image/svg+xml" href="<?= h(BASE_PATH) ?>/assets/icons/favicon.svg">
     <link rel="alternate" type="application/rss+xml" title="<?= h($siteTitle) ?> (RSS)" href="<?= h(BASE_URL) ?>/rss.php">
-    <link rel="stylesheet" href="<?= h(BASE_PATH) ?>/assets/css/style.css?v=1">
+    <link rel="stylesheet" href="<?= h(BASE_PATH) ?>/assets/css/style.css?v=2">
     <?php if (COUNTER_DEV_ID !== ''): ?>
         <script src="https://cdn.counter.dev/script.js" data-id="<?= h(COUNTER_DEV_ID) ?>" data-utcoffset="1"></script>
     <?php endif; ?>
@@ -42,12 +42,11 @@ function render_page_start(string $pageTitle, string $activeNav = 'board', ?stri
                         </div>
                         <nav class="site-nav" aria-label="Hovednavigation">
                             <a href="<?= h(BASE_PATH) ?>/" class="<?= $activeNav === 'board' ? 'active' : '' ?>">OPSLAGSTAVLE</a>
+                            <a href="<?= h(BASE_PATH) ?>/archive.php" class="<?= $activeNav === 'archive' ? 'active' : '' ?>">ARKIV</a>
                             <a href="<?= h(BASE_PATH) ?>/directory.php" class="<?= $activeNav === 'directory' ? 'active' : '' ?>">VEJVISER</a>
                             <?php if ($allowSubmissions): ?>
                                 <a href="<?= h(BASE_PATH) ?>/submit.php" class="<?= $activeNav === 'submit' ? 'active' : '' ?>">FORESLÅ FOTOLOG</a>
                             <?php endif; ?>
-                            <a href="<?= h(BASE_PATH) ?>/rss.php" title="Samlet RSS-feed">RSS</a>
-                            <a href="<?= h(BASE_PATH) ?>/opml.php" title="Download OPML til din RSS-læser">OPML</a>
                         </nav>
                     </div>
                     <div class="header-rule-bottom" aria-hidden="true"></div>

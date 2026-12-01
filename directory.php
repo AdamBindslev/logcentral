@@ -12,13 +12,11 @@ render_page_start('Vejviser', 'directory', 'Oversigt over alle tilknyttede fotol
     <div class="board-status-left">
         <span>VEJVISER // <span class="status-accent"><?= count($feeds) ?></span> TILKNYTTEDE <?= count($feeds) === 1 ? 'FOTOLOG' : 'FOTOLOGS' ?></span>
     </div>
-    <div class="inline-actions">
-        <a href="<?= h(BASE_PATH) ?>/opml.php" class="btn btn-sm btn-secondary">Download OPML</a>
-        <a href="<?= h(BASE_PATH) ?>/rss.php" class="btn btn-sm btn-secondary">Samlet RSS</a>
-        <?php if (get_setting('allow_submissions', '1') === '1'): ?>
+    <?php if (get_setting('allow_submissions', '1') === '1'): ?>
+        <div class="inline-actions">
             <a href="<?= h(BASE_PATH) ?>/submit.php" class="btn btn-sm">Foreslå fotolog</a>
-        <?php endif; ?>
-    </div>
+        </div>
+    <?php endif; ?>
 </div>
 
 <?php if (empty($feeds)): ?>

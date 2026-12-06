@@ -104,7 +104,10 @@ if ($loggedIn && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $feedId = (int)($_POST['feed_id'] ?? 0);
             $res = refresh_single_feed($feedId);
             if ($res['ok']) {
-                $flashSuccess = sprintf('Feed opdateret (%d fotoopslag).', (int)$res['count']);
+                $deleted = (int)($res['deleted'] ?? 0);
+                $flashSuccess = $deleted > 0
+                    ? sprintf('Feed opdateret (%d fotoopslag, %d slettede fjernet).', (int)$res['count'], $deleted)
+                    : sprintf('Feed opdateret (%d fotoopslag).', (int)$res['count']);
             } else {
                 $flashError = 'Opdatering fejlede: ' . $res['error'];
             }
@@ -114,7 +117,10 @@ if ($loggedIn && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $results = refresh_all_active_feeds();
             $ok = count(array_filter($results, fn($r) => $r['ok']));
             $err = count($results) - $ok;
-            $flashSuccess = sprintf('Opdatering færdig: %d feeds OK, %d fejl.', $ok, $err);
+            $deletedTotal = array_sum(array_map(fn($r) => (int)($r['deleted'] ?? 0), $results));
+            $flashSuccess = $deletedTotal > 0
+                ? sprintf('Opdatering færdig: %d feeds OK, %d fejl (%d slettede opslag fjernet).', $ok, $err, $deletedTotal)
+                : sprintf('Opdatering færdig: %d feeds OK, %d fejl.', $ok, $err);
         }
 
         if ($action === 'toggle_feed') {

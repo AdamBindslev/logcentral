@@ -23,6 +23,7 @@ Drevet af standard **PHP 8+ og SQLite** — nul build-trin, nul ekstern database
 * **Lokal thumbnail-cache (hurtig & hensynsfuld):**
   * Downloader og skalerer automatisk thumbnails til maks. 800px bredde via PHP GD i `cache/thumbs/`.
   * Giver lynhurtig sideindlæsning og skåner båndbredden hos de små personlige fotolog-servere.
+  * Synkroniserer løbende med kilderne: slettes et opslag i fotografens feed, fjernes både opslag og lokal thumbnail automatisk fra Logcentral (fuld kontrol over eget indhold).
 
 * **Vejviser, filtrering, OPML & samlet RSS:**
   * **Vejviser (`/directory.php` / `/vejviser`):** Oversigt over alle tilknyttede fotologs med antal fotos, seneste opdatering og links.

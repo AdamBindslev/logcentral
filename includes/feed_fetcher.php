@@ -109,7 +109,7 @@ function http_fetch_bytes(string $url, int $maxBytes = MAX_FEED_BYTES, int $time
         if ($err !== '') {
             return ['ok' => false, 'error' => 'Netværksfejl: ' . $err, 'body' => '', 'http_code' => $code];
         }
-        if ($code < 200 || $code >= 400) {
+        if ($code < 200 || $code >= 300) {
             return ['ok' => false, 'error' => "Serveren svarede med HTTP {$code}.", 'body' => '', 'http_code' => $code];
         }
         if ($effectiveUrl !== '' && $effectiveUrl !== $url) {
@@ -519,7 +519,7 @@ function refresh_single_feed(int $feedId): array {
     $stmt->execute([':id' => $feedId]);
     $feed = $stmt->fetch();
     if (!$feed) {
-        return ['ok' => false, 'error' => 'Feed ikke fundet.', 'added' => 0];
+        return ['ok' => false, 'error' => 'Feed ikke fundet.', 'count' => 0, 'deleted' => 0];
     }
 
     $now = date('Y-m-d H:i:s');
@@ -527,15 +527,19 @@ function refresh_single_feed(int $feedId): array {
     if (!$http['ok']) {
         $upd = $pdo->prepare('UPDATE feeds SET last_fetched_at = :now, last_status = :st, last_error = :err WHERE id = :id');
         $upd->execute([':now' => $now, ':st' => 'error', ':err' => $http['error'], ':id' => $feedId]);
-        return ['ok' => false, 'error' => $http['error'], 'added' => 0];
+        return ['ok' => false, 'error' => $http['error'], 'count' => 0, 'deleted' => 0];
     }
 
     $parsed = parse_feed_xml($http['body'], $feed['feed_url']);
     if (!$parsed['ok']) {
         $upd = $pdo->prepare('UPDATE feeds SET last_fetched_at = :now, last_status = :st, last_error = :err WHERE id = :id');
         $upd->execute([':now' => $now, ':st' => 'error', ':err' => $parsed['error'], ':id' => $feedId]);
-        return ['ok' => false, 'error' => $parsed['error'], 'added' => 0];
+        return ['ok' => false, 'error' => $parsed['error'], 'count' => 0, 'deleted' => 0];
     }
+
+    $preThumbsStmt = $pdo->prepare("SELECT DISTINCT thumb_file FROM items WHERE feed_id = :id AND thumb_file IS NOT NULL AND thumb_file != ''");
+    $preThumbsStmt->execute([':id' => $feedId]);
+    $preFeedThumbs = $preThumbsStmt->fetchAll(PDO::FETCH_COLUMN);
 
     $meta = $parsed['meta'];
     $newTitle = $feed['title'] !== '' ? $feed['title'] : ($meta['title'] ?: get_display_domain($feed['feed_url']));
@@ -543,58 +547,109 @@ function refresh_single_feed(int $feedId): array {
     $newDesc = $feed['description'] !== '' ? $feed['description'] : $meta['description'];
     $newAuthor = $feed['author'] !== '' ? $feed['author'] : $meta['author'];
 
-    $upd = $pdo->prepare('
-        UPDATE feeds
-        SET title = :title,
-            site_url = :site_url,
-            description = :desc,
-            author = :author,
-            last_fetched_at = :now,
-            last_status = :st,
-            last_error = NULL
-        WHERE id = :id
-    ');
-    $upd->execute([
-        ':title' => $newTitle,
-        ':site_url' => $newSiteUrl,
-        ':desc' => $newDesc,
-        ':author' => $newAuthor,
-        ':now' => $now,
-        ':st' => 'ok',
-        ':id' => $feedId,
-    ]);
-
-    $upsert = $pdo->prepare('
-        INSERT INTO items (feed_id, guid, title, link, author, location, image_url, thumb_file, published_at)
-        VALUES (:feed_id, :guid, :title, :link, :author, :location, :image_url, :thumb_file, :published_at)
-        ON CONFLICT(feed_id, guid) DO UPDATE SET
-            title = excluded.title,
-            link = excluded.link,
-            author = excluded.author,
-            location = excluded.location,
-            image_url = excluded.image_url,
-            thumb_file = COALESCE(excluded.thumb_file, items.thumb_file),
-            published_at = excluded.published_at
-    ');
-
-    $count = 0;
+    $preparedItems = [];
+    $activeGuids = [];
     foreach ($parsed['items'] as $it) {
-        $thumbFile = ensure_cached_thumbnail($it['image_url']);
-        $upsert->execute([
-            ':feed_id' => $feedId,
-            ':guid' => $it['guid'],
-            ':title' => $it['title'],
-            ':link' => $it['link'],
-            ':author' => $it['author'] !== '' ? $it['author'] : $newAuthor,
-            ':location' => $it['location'],
-            ':image_url' => $it['image_url'],
-            ':thumb_file' => $thumbFile,
-            ':published_at' => $it['published_at'],
-        ]);
-        $count++;
+        $guid = (string)$it['guid'];
+        if ($guid === '' || isset($activeGuids[$guid])) {
+            continue;
+        }
+        $activeGuids[$guid] = true;
+        $preparedItems[] = [
+            'guid' => $guid,
+            'title' => $it['title'],
+            'link' => $it['link'],
+            'author' => $it['author'] !== '' ? $it['author'] : $newAuthor,
+            'location' => $it['location'],
+            'image_url' => $it['image_url'],
+            'thumb_file' => ensure_cached_thumbnail($it['image_url']),
+            'published_at' => $it['published_at'],
+        ];
     }
 
-    return ['ok' => true, 'error' => '', 'count' => $count];
+    $deletedCount = 0;
+    try {
+        $pdo->beginTransaction();
+
+        $upd = $pdo->prepare('
+            UPDATE feeds
+            SET title = :title,
+                site_url = :site_url,
+                description = :desc,
+                author = :author,
+                last_fetched_at = :now,
+                last_status = :st,
+                last_error = NULL
+            WHERE id = :id
+        ');
+        $upd->execute([
+            ':title' => $newTitle,
+            ':site_url' => $newSiteUrl,
+            ':desc' => $newDesc,
+            ':author' => $newAuthor,
+            ':now' => $now,
+            ':st' => 'ok',
+            ':id' => $feedId,
+        ]);
+
+        $upsert = $pdo->prepare('
+            INSERT INTO items (feed_id, guid, title, link, author, location, image_url, thumb_file, published_at)
+            VALUES (:feed_id, :guid, :title, :link, :author, :location, :image_url, :thumb_file, :published_at)
+            ON CONFLICT(feed_id, guid) DO UPDATE SET
+                title = excluded.title,
+                link = excluded.link,
+                author = excluded.author,
+                location = excluded.location,
+                image_url = excluded.image_url,
+                thumb_file = CASE
+                    WHEN items.image_url = excluded.image_url THEN COALESCE(excluded.thumb_file, items.thumb_file)
+                    ELSE excluded.thumb_file
+                END,
+                published_at = excluded.published_at
+        ');
+
+        foreach ($preparedItems as $it) {
+            $upsert->execute([
+                ':feed_id' => $feedId,
+                ':guid' => $it['guid'],
+                ':title' => $it['title'],
+                ':link' => $it['link'],
+                ':author' => $it['author'],
+                ':location' => $it['location'],
+                ':image_url' => $it['image_url'],
+                ':thumb_file' => $it['thumb_file'],
+                ':published_at' => $it['published_at'],
+            ]);
+        }
+
+        $guids = array_keys($activeGuids);
+        if (empty($guids)) {
+            $delStmt = $pdo->prepare('DELETE FROM items WHERE feed_id = ?');
+            $delStmt->execute([$feedId]);
+        } else {
+            $placeholders = implode(',', array_fill(0, count($guids), '?'));
+            $delStmt = $pdo->prepare("DELETE FROM items WHERE feed_id = ? AND guid NOT IN ({$placeholders})");
+            $delStmt->execute(array_merge([$feedId], $guids));
+        }
+        $deletedCount = $delStmt->rowCount();
+
+        $pdo->commit();
+    } catch (\Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        return ['ok' => false, 'error' => 'Databasefejl ved opdatering af feed.', 'count' => 0, 'deleted' => 0];
+    }
+
+    $prunedThumbs = prune_orphan_thumbnails($preFeedThumbs, 60);
+
+    return [
+        'ok' => true,
+        'error' => '',
+        'count' => count($preparedItems),
+        'deleted' => $deletedCount,
+        'pruned_thumbs' => $prunedThumbs,
+    ];
 }
 
 /**
@@ -612,6 +667,7 @@ function refresh_all_active_feeds(): array {
             'ok' => $res['ok'],
             'error' => $res['error'] ?? '',
             'count' => $res['count'] ?? 0,
+            'deleted' => $res['deleted'] ?? 0,
         ];
     }
     return $results;
@@ -658,21 +714,26 @@ function maybe_refresh_stale_feeds(int $maxFeedsPerRequest = 2): void {
 }
 
 /**
- * Sletter ubrugte thumbnails fra cache/thumbs/ (kaldes når et feed slettes).
+ * Sletter ubrugte thumbnails fra cache/thumbs/ (kaldes ved feed-synkronisering og når et feed slettes).
  */
-function prune_orphan_thumbnails(): int {
+function prune_orphan_thumbnails(array $immediateCandidates = [], int $minAgeSeconds = 0): int {
     if (!is_dir(THUMBS_DIR)) {
         return 0;
     }
     $pdo = get_db();
-    $used = $pdo->query('SELECT DISTINCT thumb_file FROM items WHERE thumb_file IS NOT NULL')->fetchAll(PDO::FETCH_COLUMN);
+    $used = $pdo->query("SELECT DISTINCT thumb_file FROM items WHERE thumb_file IS NOT NULL AND thumb_file != ''")->fetchAll(PDO::FETCH_COLUMN);
     $usedSet = array_flip($used);
+    $immediateSet = array_flip(array_map('basename', $immediateCandidates));
+    $cutoffTime = $minAgeSeconds > 0 ? (time() - $minAgeSeconds) : 0;
 
     $deleted = 0;
     foreach (glob(THUMBS_DIR . '/*.jpg') ?: [] as $file) {
         $base = basename($file);
         if (!isset($usedSet[$base])) {
-            if (@unlink($file)) {
+            $canDelete = $minAgeSeconds <= 0
+                || isset($immediateSet[$base])
+                || ((@filemtime($file) ?: 0) < $cutoffTime);
+            if ($canDelete && @unlink($file)) {
                 $deleted++;
             }
         }

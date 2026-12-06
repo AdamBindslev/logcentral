@@ -29,7 +29,12 @@ $errCount = 0;
 foreach ($results as $r) {
     if ($r['ok']) {
         $okCount++;
-        echo sprintf("[OK] %s (%d opslag)\n", $r['title'], $r['count']);
+        $deleted = (int)($r['deleted'] ?? 0);
+        if ($deleted > 0) {
+            echo sprintf("[OK] %s (%d opslag, %d slettet)\n", $r['title'], $r['count'], $deleted);
+        } else {
+            echo sprintf("[OK] %s (%d opslag)\n", $r['title'], $r['count']);
+        }
     } else {
         $errCount++;
         echo sprintf("[FEJL] %s: %s\n", $r['title'], $r['error']);
